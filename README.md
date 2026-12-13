@@ -1,3 +1,5 @@
+[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
+
 # API Data Engineering – ETL Pipeline
 
 ## Project Overview
