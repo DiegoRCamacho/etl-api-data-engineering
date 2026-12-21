@@ -2,3 +2,8 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 productos_limpios.csv
+# Virtual environment
+.venv/
+
+# Pytest cache
+.pytest_cache/
