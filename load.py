@@ -1,10 +1,11 @@
 import os
 import pandas as pd
 import logging
-
+from pathlib import Path
 
 def load(df, ruta_salida):
-    ruta_temporal = ruta_salida + ".tmp"
+    ruta_salida = Path(ruta_salida)
+    ruta_temporal = ruta_salida.with_suffix(ruta_salida.suffix + ".tmp")
 
     logging.info("Iniciando carga temporal")
 
