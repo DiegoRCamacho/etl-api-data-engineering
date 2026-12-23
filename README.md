@@ -1,120 +1,107 @@
-[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-# API Data Engineering – ETL Pipeline
+# ETL API Data Engineering Project
 
-## Project Overview
+[English](README.md) | [Español](README.es.md)
 
-This project implements an end-to-end ETL (Extract, Transform, Load) pipeline using Python.
+## Overview
 
-It extracts product data from the DummyJSON REST API, validates and transforms the data using Pandas, and exports the cleaned dataset to a CSV file.
+An end-to-end Python ETL pipeline that extracts product data
+from a REST API, validates and transforms it, and loads it
+into CSV files and PostgreSQL.
 
-The project follows a modular architecture and incorporates automated testing, error handling, retry mechanisms, logging, and dependency management.
+The project demonstrates practical Data Engineering skills,
+including data quality, automated testing, database security,
+transaction management and reproducible environments.
 
 ## Architecture
 
-```text
-REST API (DummyJSON)
-        |
-        v
-     Extract
-        |
-        v
-    Transform
-        |
-        v
- Data Validation
-        |
-        v
-       Load
-        |
-        v
-    CSV Output
+```mermaid
+flowchart TD
+    A[REST API - DummyJSON] --> B[Extract]
+    B --> C[Transform and Validate]
+    C --> D[Atomic CSV Load]
+    D --> E{Database enabled?}
+    E -->|Yes| F[PostgreSQL UPSERT]
+    E -->|No| G[End]
+    F --> G
 ```
 
-1. **Extract:** Retrieve all available products using API pagination.
-2. **Transform:** Select relevant columns and validate data quality.
-3. **Load:** Export the cleaned dataset using a temporary file and atomic replacement.
-4. **Orchestration:** Execute the complete pipeline through a central entry point.
+## Features
 
-## Technologies Used
+- REST API extraction with pagination.
+- HTTP retries and request timeouts.
+- Data transformation with Pandas.
+- Data quality validation.
+- Atomic CSV file replacement.
+- PostgreSQL integration using Psycopg 3.
+- Batch UPSERT operations.
+- Idempotent database loading.
+- Automatic transaction rollback.
+- Least privilege database access.
+- Environment-based credential management.
+- Structured logging.
+- Command-line interface using argparse.
+- Automated unit and integration testing.
 
-- Python 3.14
-- Pandas
-- Requests
-- urllib3
-- REST APIs
-- JSON
-- Pytest
-- Jupyter Notebook
-- Logging
-- Python virtual environments
-- Git and GitHub
+## Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Pipeline development |
+| Pandas | Data transformation |
+| Requests | REST API extraction |
+| PostgreSQL | Relational data storage |
+| Psycopg 3 | Database connectivity |
+| python-dotenv | Environment configuration |
+| Pytest | Automated testing |
+| Git and GitHub | Version control |
 
 ## Project Structure
 
 ```text
 ETL_API/
-│
 ├── config.py
 ├── extract.py
 ├── transform.py
 ├── load.py
+├── load_db.py
 ├── main.py
 ├── ETL_API.ipynb
+├── sql/
+│   └── schema.sql
+├── tests/
+│   ├── test_config.py
+│   ├── test_extract.py
+│   ├── test_transform.py
+│   ├── test_load.py
+│   ├── test_load_db.py
+│   ├── test_integration.py
+│   └── test_integration_db.py
+├── .env.example
+├── .env.test.example
+├── .gitignore
 ├── requirements.txt
 ├── requirements-dev.txt
-├── .gitignore
 ├── README.md
-├── README.es.md
-│
-└── tests/
-    ├── test_extract.py
-    ├── test_transform.py
-    ├── test_load.py
-    └── test_integration.py
+└── README.es.md
 ```
-
-## Data Quality Checks
-
-The transformation stage includes the following validations:
-
-- Missing values.
-- Duplicate product IDs.
-- Negative prices.
-- Negative stock quantities.
-- Selection of required columns.
-
-## Error Handling and Reliability
-
-- Automatic retries for selected HTTP errors.
-- Progressive retry backoff.
-- Request timeouts.
-- HTTP response validation.
-- Logging throughout the pipeline.
-- Temporary file validation before final replacement.
-- Automatic temporary file cleanup.
 
 ## Installation
 
-### Requirements
-
-- Python 3.14
-- Git
-
-### Clone the repository
+Clone the repository:
 
 ```bash
 git clone https://github.com/DiegoRCamacho/etl-api-data-engineering.git
 cd etl-api-data-engineering
 ```
 
-### Create a virtual environment
+Create a virtual environment:
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment on Windows (PowerShell):
+Activate it on Windows:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -126,127 +113,165 @@ On Linux or macOS:
 source .venv/bin/activate
 ```
 
-### Install production dependencies
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### Install development dependencies
+Install dependencies:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
 
-## Run the ETL Pipeline
+## PostgreSQL Configuration
+
+PostgreSQL is optional for CSV-only execution.
+
+Create the database and application role as a PostgreSQL
+administrator:
+
+```sql
+CREATE DATABASE etl_products;
+CREATE ROLE etl_user WITH LOGIN;
+```
+
+Set the role password using psql:
+
+```text
+\password etl_user
+```
+
+Initialize the database schema:
+
+```bash
+psql -h localhost -U postgres -d etl_products -v ON_ERROR_STOP=1 -f sql/schema.sql
+```
+
+Connect to etl_products as an administrator and grant
+the required permissions:
+
+```sql
+GRANT CONNECT ON DATABASE etl_products TO etl_user;
+GRANT USAGE ON SCHEMA public TO etl_user;
+GRANT SELECT, INSERT, UPDATE
+ON TABLE public.products TO etl_user;
+```
+
+Copy `.env.example` to `.env` and configure the database
+credentials.
+
+Never commit real credentials to version control.
+
+## Running the Pipeline
+
+CSV only:
 
 ```bash
 python main.py
 ```
 
-The pipeline generates `productos_limpios.csv` containing the transformed product data.
+CSV and PostgreSQL:
 
-The output includes the following columns:
+```bash
+python main.py --cargar-db
+```
 
-- id
-- title
-- category
-- price
-- rating
-- stock
+Available command-line options:
+
+```bash
+python main.py --help
+```
+
+## Data Quality
+
+The pipeline validates:
+
+- Missing values.
+- Duplicate product identifiers.
+- Negative prices.
+- Negative stock quantities.
+
+PostgreSQL provides an additional validation layer
+through primary keys, NOT NULL and CHECK constraints.
+
+## Database Loading
+
+The database loader uses batch UPSERT operations with
+ON CONFLICT DO UPDATE.
+
+IS DISTINCT FROM prevents unnecessary updates when
+incoming records match existing records.
+
+All records in a database load are processed within
+a single transaction. If an operation fails, the
+transaction is rolled back.
+
+The database stores the latest product state.
+Historical changes and source-side deletions are not
+currently tracked.
+
+CSV and PostgreSQL loads are independent operations,
+not a single distributed transaction.
 
 ## Automated Testing
 
-Install the development dependencies before running the tests.
+Run the test suite:
 
 ```bash
 python -m pytest -v
 ```
 
-### Test Coverage
+| Test category | Tests |
+|---|---:|
+| Configuration | 2 |
+| API extraction | 4 |
+| Data transformation | 6 |
+| CSV loading | 2 |
+| PostgreSQL loading | 3 |
+| API and CSV integration | 2 |
+| PostgreSQL integration | 5 |
+| Total | 24 |
 
-| Component | Tests |
-|-----------|------:|
-| Extraction | 4 |
-| Transformation | 6 |
-| Loading | 2 |
-| Integration | 2 |
-| Total | 14 |
+PostgreSQL integration tests require a separate database
+named etl_products_test and a dedicated role named
+etl_test_user.
 
-Latest verified result:
+Create them using the same schema initialization process
+as the main database.
 
-```text
-14 passed
-```
+Grant SELECT, INSERT, UPDATE and TRUNCATE permissions
+on the test table, together with database CONNECT and
+schema USAGE permissions.
 
-The automated tests cover:
+Copy `.env.test.example` to `.env.test` and configure
+the test credentials.
 
-- API extraction and pagination.
-- HTTP error handling.
-- Retry configuration.
-- Recovery from HTTP failures.
-- Data transformation.
-- Data quality validation.
-- CSV creation and content verification.
-- Temporary file cleanup.
-- End-to-end pipeline integration.
+The tests verify the database and user identities before
+truncating the test table.
 
-Unit tests use mocking to simulate external dependencies.
+If `.env.test` is absent, PostgreSQL integration tests
+are skipped.
 
-Integration tests use a controlled local HTTP server to verify real HTTP requests and retry behavior without relying on external API availability.
+## Verified Results
 
-## Dependency Management
+- 194 products extracted from the API.
+- 6 validated columns.
+- 194 unique product identifiers.
+- CSV and PostgreSQL data reconciliation completed.
+- Repeated database loads with unchanged data affected
+  zero rows.
+- 24 automated tests passed locally.
 
-The project separates production and development dependencies:
+Tested on Windows with Python 3.14 and PostgreSQL 17.
 
-- `requirements.txt`: pipeline execution.
-- `requirements-dev.txt`: testing and notebook development.
+## Roadmap
 
-Direct dependency versions are pinned to improve reproducibility.
+- Docker containerization.
+- CI/CD with GitHub Actions.
+- Workflow orchestration with Apache Airflow.
+- Cloud deployment with AWS.
+- Data warehouse modeling.
 
-Validate installed dependencies with:
+## Author
 
-```bash
-python -m pip check
-```
+Diego Camacho
 
-Latest verified result:
-
-```text
-No broken requirements found.
-```
-
-## Technical Skills Demonstrated
-
-- ETL pipeline development.
-- REST API integration.
-- Automated data extraction and pagination.
-- Data transformation with Pandas.
-- Data quality validation.
-- Modular Python development.
-- Exception handling and logging.
-- HTTP retry mechanisms.
-- Unit and integration testing.
-- Mocking and monkeypatching.
-- Dependency management.
-- Virtual environment configuration.
-- Version control with Git and GitHub.
-
-## Project Roadmap
-
-- [x] API extraction and pagination
-- [x] Data transformation and validation
-- [x] Reliable CSV loading
-- [x] Logging and error handling
-- [x] Unit and integration testing
-- [x] Dependency management
-- [ ] PostgreSQL integration
-- [ ] Data modeling
-- [ ] Docker containerization
-- [ ] CI/CD with GitHub Actions
-- [ ] Apache Airflow orchestration
-- [ ] AWS cloud deployment
-
-## Data Source
-
-[DummyJSON API](https://dummyjson.com/products)
+Mechanical Engineer transitioning into Data Engineering,
+with professional experience in industrial production,
+ERP systems and process improvement.

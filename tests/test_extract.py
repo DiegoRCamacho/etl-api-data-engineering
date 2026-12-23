@@ -3,6 +3,7 @@ import pytest
 import requests
 from extract import extract_api
 from unittest.mock import Mock
+
 def test_extract_api_devuelve_productos(monkeypatch):
 
     respuesta_falsa = Mock()

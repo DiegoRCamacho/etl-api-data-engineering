@@ -1,120 +1,107 @@
-[🇬🇧 English](README.md) | [🇪🇸 Español](README.es.md)
 
-# API Data Engineering – Pipeline ETL
+# Proyecto Data Engineering - ETL desde API
 
-## Descripción del proyecto
+[English](README.md) | [Español](README.es.md)
 
-Este proyecto implementa un pipeline ETL (Extracción, Transformación y Carga) completo utilizando Python.
+## Descripción
 
-Extrae datos de productos desde la API REST de DummyJSON, valida y transforma los datos mediante Pandas y exporta el conjunto de datos limpio a un archivo CSV.
+Pipeline ETL desarrollado en Python que extrae productos
+desde una API REST, valida y transforma los datos y los
+carga en archivos CSV y PostgreSQL.
 
-El proyecto sigue una arquitectura modular e incorpora pruebas automatizadas, gestión de errores, mecanismos de reintentos, logging y gestión de dependencias.
+El proyecto demuestra habilidades prácticas de Data
+Engineering, incluyendo calidad de datos, testing
+automatizado, seguridad y gestión de transacciones.
 
 ## Arquitectura
 
-```text
-API REST (DummyJSON)
-        |
-        v
-    Extracción
-        |
-        v
-  Transformación
-        |
-        v
-Validación de datos
-        |
-        v
-      Carga
-        |
-        v
-   Archivo CSV
+```mermaid
+flowchart TD
+    A[API REST - DummyJSON] --> B[Extracción]
+    B --> C[Transformación y validación]
+    C --> D[Carga atómica CSV]
+    D --> E{PostgreSQL habilitado?}
+    E -->|Sí| F[UPSERT PostgreSQL]
+    E -->|No| G[Fin]
+    F --> G
 ```
 
-1. **Extracción:** Recuperación de todos los productos mediante paginación.
-2. **Transformación:** Selección de columnas relevantes y validación de la calidad de los datos.
-3. **Carga:** Exportación mediante un archivo temporal y reemplazo atómico.
-4. **Orquestación:** Ejecución del pipeline completo desde un punto de entrada central.
+## Funcionalidades
 
-## Tecnologías utilizadas
+- Extracción desde API REST con paginación.
+- Reintentos HTTP y tiempos máximos de espera.
+- Transformación mediante Pandas.
+- Validación de calidad de datos.
+- Escritura atómica de archivos CSV.
+- Integración con PostgreSQL mediante Psycopg 3.
+- Operaciones UPSERT masivas.
+- Carga idempotente en base de datos.
+- Rollback automático de transacciones.
+- Principio de mínimo privilegio.
+- Gestión externa de credenciales.
+- Logging estructurado.
+- Interfaz de terminal mediante argparse.
+- Tests unitarios y de integración.
 
-- Python 3.14
-- Pandas
-- Requests
-- urllib3
-- APIs REST
-- JSON
-- Pytest
-- Jupyter Notebook
-- Logging
-- Entornos virtuales de Python
-- Git y GitHub
+## Tecnologías
+
+| Tecnología | Finalidad |
+|---|---|
+| Python | Desarrollo del pipeline |
+| Pandas | Transformación de datos |
+| Requests | Extracción desde API REST |
+| PostgreSQL | Almacenamiento relacional |
+| Psycopg 3 | Conexión a base de datos |
+| python-dotenv | Configuración del entorno |
+| Pytest | Testing automatizado |
+| Git y GitHub | Control de versiones |
 
 ## Estructura del proyecto
 
 ```text
 ETL_API/
-│
 ├── config.py
 ├── extract.py
 ├── transform.py
 ├── load.py
+├── load_db.py
 ├── main.py
 ├── ETL_API.ipynb
+├── sql/
+│   └── schema.sql
+├── tests/
+│   ├── test_config.py
+│   ├── test_extract.py
+│   ├── test_transform.py
+│   ├── test_load.py
+│   ├── test_load_db.py
+│   ├── test_integration.py
+│   └── test_integration_db.py
+├── .env.example
+├── .env.test.example
+├── .gitignore
 ├── requirements.txt
 ├── requirements-dev.txt
-├── .gitignore
 ├── README.md
-├── README.es.md
-│
-└── tests/
-    ├── test_extract.py
-    ├── test_transform.py
-    ├── test_load.py
-    └── test_integration.py
+└── README.es.md
 ```
-
-## Validaciones de calidad de datos
-
-La etapa de transformación incluye las siguientes validaciones:
-
-- Valores nulos.
-- Identificadores de productos duplicados.
-- Precios negativos.
-- Cantidades de stock negativas.
-- Selección de las columnas requeridas.
-
-## Gestión de errores y fiabilidad
-
-- Reintentos automáticos ante determinados errores HTTP.
-- Espera progresiva entre reintentos.
-- Límites de tiempo en las peticiones.
-- Validación de respuestas HTTP.
-- Registro de eventos durante todo el pipeline.
-- Validación del archivo temporal antes del reemplazo definitivo.
-- Limpieza automática de archivos temporales.
 
 ## Instalación
 
-### Requisitos
-
-- Python 3.14
-- Git
-
-### Clonar el repositorio
+Clonar el repositorio:
 
 ```bash
 git clone https://github.com/DiegoRCamacho/etl-api-data-engineering.git
 cd etl-api-data-engineering
 ```
 
-### Crear un entorno virtual
+Crear el entorno virtual:
 
 ```bash
 python -m venv .venv
 ```
 
-Activar el entorno en Windows (PowerShell):
+Activarlo en Windows:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
@@ -126,127 +113,163 @@ En Linux o macOS:
 source .venv/bin/activate
 ```
 
-### Instalar dependencias de producción
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-### Instalar dependencias de desarrollo
+Instalar dependencias:
 
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
 
-## Ejecutar el pipeline ETL
+## Configuración de PostgreSQL
+
+PostgreSQL es opcional para la ejecución exclusiva en CSV.
+
+Crear la base de datos y el usuario como administrador:
+
+```sql
+CREATE DATABASE etl_products;
+CREATE ROLE etl_user WITH LOGIN;
+```
+
+Establecer la contraseña desde psql:
+
+```text
+\password etl_user
+```
+
+Inicializar la estructura:
+
+```bash
+psql -h localhost -U postgres -d etl_products -v ON_ERROR_STOP=1 -f sql/schema.sql
+```
+
+Conectarse a etl_products como administrador y asignar
+los permisos necesarios:
+
+```sql
+GRANT CONNECT ON DATABASE etl_products TO etl_user;
+GRANT USAGE ON SCHEMA public TO etl_user;
+GRANT SELECT, INSERT, UPDATE
+ON TABLE public.products TO etl_user;
+```
+
+Copiar `.env.example` a `.env` y configurar las
+credenciales correspondientes.
+
+No publicar credenciales reales en GitHub.
+
+## Ejecución
+
+Carga exclusiva en CSV:
 
 ```bash
 python main.py
 ```
 
-El pipeline genera el archivo `productos_limpios.csv` con los datos transformados.
+Carga en CSV y PostgreSQL:
 
-El archivo contiene las siguientes columnas:
+```bash
+python main.py --cargar-db
+```
 
-- id
-- title
-- category
-- price
-- rating
-- stock
+Consultar las opciones disponibles:
 
-## Pruebas automatizadas
+```bash
+python main.py --help
+```
 
-Instalar las dependencias de desarrollo antes de ejecutar las pruebas.
+## Calidad de datos
+
+El pipeline comprueba:
+
+- Valores nulos.
+- Identificadores duplicados.
+- Precios negativos.
+- Cantidades de stock negativas.
+
+PostgreSQL añade una segunda capa de validación mediante
+claves primarias, NOT NULL y restricciones CHECK.
+
+## Carga en base de datos
+
+Se utilizan operaciones UPSERT masivas mediante
+ON CONFLICT DO UPDATE.
+
+La condición IS DISTINCT FROM evita actualizaciones
+innecesarias cuando los datos no han cambiado.
+
+La carga en PostgreSQL se realiza dentro de una única
+transacción. Si se produce un error, se ejecuta un
+rollback automático.
+
+La base de datos almacena el estado más reciente de
+los productos. Actualmente no se mantienen históricos
+ni se sincronizan las eliminaciones del origen.
+
+Las cargas CSV y PostgreSQL son independientes y no
+constituyen una única transacción distribuida.
+
+## Testing automatizado
+
+Ejecutar los tests:
 
 ```bash
 python -m pytest -v
 ```
 
-### Distribución de las pruebas
-
-| Componente | Tests |
-|------------|------:|
-| Extracción | 4 |
+| Categoría | Tests |
+|---|---:|
+| Configuración | 2 |
+| Extracción API | 4 |
 | Transformación | 6 |
-| Carga | 2 |
-| Integración | 2 |
-| Total | 14 |
+| Carga CSV | 2 |
+| Carga PostgreSQL | 3 |
+| Integración API y CSV | 2 |
+| Integración PostgreSQL | 5 |
+| Total | 24 |
 
-Último resultado verificado:
+Los tests de integración de PostgreSQL requieren una
+base de datos independiente llamada etl_products_test
+y un usuario dedicado llamado etl_test_user.
 
-```text
-14 passed
-```
+Crear ambos siguiendo el mismo procedimiento de
+inicialización que para la base de datos principal.
 
-Las pruebas automatizadas comprueban:
+Asignar permisos SELECT, INSERT, UPDATE y TRUNCATE
+sobre la tabla de pruebas, además de CONNECT sobre
+la base de datos y USAGE sobre el esquema.
 
-- Extracción de datos y paginación.
-- Gestión de errores HTTP.
-- Configuración de reintentos.
-- Recuperación ante fallos HTTP.
-- Transformación de datos.
-- Validación de calidad de datos.
-- Creación y verificación del contenido del CSV.
-- Limpieza de archivos temporales.
-- Integración completa del pipeline.
+Copiar `.env.test.example` a `.env.test` y configurar
+las credenciales de pruebas.
 
-Los tests unitarios utilizan mocking para simular dependencias externas.
+Los tests comprueban la identidad de la base de datos
+y del usuario antes de vaciar la tabla de pruebas.
 
-Los tests de integración utilizan un servidor HTTP local controlado para verificar peticiones HTTP reales y el funcionamiento de los reintentos sin depender de la disponibilidad de APIs externas.
+Si no existe `.env.test`, los tests de integración
+con PostgreSQL se omiten.
 
-## Gestión de dependencias
+## Resultados verificados
 
-El proyecto separa las dependencias de producción y desarrollo:
+- 194 productos extraídos desde la API.
+- 6 columnas validadas.
+- 194 identificadores únicos.
+- Reconciliación entre CSV y PostgreSQL completada.
+- Cero filas modificadas al repetir cargas idénticas.
+- 24 tests automatizados superados localmente.
 
-- `requirements.txt`: ejecución del pipeline.
-- `requirements-dev.txt`: pruebas y desarrollo con notebooks.
+Probado en Windows con Python 3.14 y PostgreSQL 17.
 
-Las versiones de las dependencias directas están fijadas para mejorar la reproducibilidad.
+## Próximas mejoras
 
-Validar las dependencias instaladas:
+- Contenedores Docker.
+- CI/CD mediante GitHub Actions.
+- Orquestación con Apache Airflow.
+- Despliegue en AWS.
+- Modelado de Data Warehouse.
 
-```bash
-python -m pip check
-```
+## Autor
 
-Último resultado verificado:
+Diego Camacho
 
-```text
-No broken requirements found.
-```
-
-## Competencias técnicas demostradas
-
-- Desarrollo de pipelines ETL.
-- Integración con APIs REST.
-- Extracción automatizada y paginación.
-- Transformación de datos con Pandas.
-- Validación de calidad de datos.
-- Desarrollo modular en Python.
-- Gestión de excepciones y logging.
-- Mecanismos de reintentos HTTP.
-- Tests unitarios y de integración.
-- Mocking y monkeypatching.
-- Gestión de dependencias.
-- Configuración de entornos virtuales.
-- Control de versiones con Git y GitHub.
-
-## Hoja de ruta del proyecto
-
-- [x] Extracción desde API y paginación
-- [x] Transformación y validación de datos
-- [x] Carga segura en CSV
-- [x] Logging y gestión de errores
-- [x] Tests unitarios y de integración
-- [x] Gestión de dependencias
-- [ ] Integración con PostgreSQL
-- [ ] Modelado de datos
-- [ ] Contenedores con Docker
-- [ ] CI/CD con GitHub Actions
-- [ ] Orquestación con Apache Airflow
-- [ ] Despliegue en AWS
-
-## Fuente de datos
-
-[DummyJSON API](https://dummyjson.com/products)
+Ingeniero Mecánico en transición hacia Data Engineering,
+con experiencia profesional en producción industrial,
+sistemas ERP y mejora de procesos.

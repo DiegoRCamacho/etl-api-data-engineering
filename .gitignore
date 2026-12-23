@@ -7,3 +7,8 @@ productos_limpios.csv
 
 # Pytest cache
 .pytest_cache/
+# Credenciales y variables de entorno
+.env
+.env.*
+!.env.example
+!.env.test.example
