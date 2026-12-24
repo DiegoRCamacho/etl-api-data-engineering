@@ -12,3 +12,5 @@ productos_limpios.csv
 .env.*
 !.env.example
 !.env.test.example
+!.env.docker.example
+!.env.etl.docker.example

@@ -258,9 +258,119 @@ con PostgreSQL se omiten.
 
 Probado en Windows con Python 3.14 y PostgreSQL 17.
 
+## Docker y Docker Compose
+
+El proyecto permite la ejecución mediante contenedores Docker,
+proporcionando un entorno reproducible sin necesidad de instalar
+Python o PostgreSQL localmente.
+
+### Arquitectura
+
+```text
+API REST (DummyJSON)
+        |
+        v
+Contenedor Python ETL
+        |
+        +----> CSV (Bind Mount)
+        |
+        v
+Contenedor PostgreSQL
+        |
+        v
+Volumen persistente Docker
+```
+
+### Requisitos
+
+- Docker
+- Docker Compose
+- Docker Desktop en ejecución en Windows
+
+### Configuración del entorno
+
+Copiar las plantillas mediante PowerShell:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+Copy-Item .env.etl.docker.example .env.etl.docker
+```
+
+Configurar la contraseña del administrador de PostgreSQL
+y la contraseña del usuario ETL.
+
+ETL_DB_PASSWORD de .env.docker debe coincidir con
+DB_PASSWORD de .env.etl.docker.
+
+Las credenciales reales nunca deben publicarse en GitHub.
+
+### Ejecutar el pipeline
+
+```bash
+docker compose up --build -d
+```
+
+Docker Compose realiza automáticamente las siguientes tareas:
+
+- Construcción de la imagen Python.
+- Creación de la red interna.
+- Creación del volumen persistente.
+- Inicialización de PostgreSQL en el primer arranque.
+- Creación del esquema de la base de datos.
+- Creación del usuario ETL con permisos restringidos.
+- Comprobación de disponibilidad mediante healthcheck.
+- Ejecución del pipeline ETL.
+- Exportación de los datos a CSV y PostgreSQL.
+
+### Monitorización
+
+```bash
+docker compose ps -a
+docker compose logs db
+docker compose logs etl
+```
+
+### Verificación de la base de datos
+
+```bash
+docker compose exec db psql -U postgres -d etl_products_docker -c "SELECT COUNT(*) FROM products;"
+```
+
+### Detener la infraestructura
+
+```bash
+docker compose down
+```
+
+El volumen conserva los datos después de eliminar
+los contenedores.
+
+No utilizar la opción -v salvo que se quiera eliminar
+intencionadamente el volumen persistente.
+
+### Resultados de validación
+
+- 194 productos extraídos y cargados correctamente.
+- 6 columnas validadas.
+- Inicialización automática de la base de datos y usuario.
+- Comunicación correcta entre contenedores.
+- Persistencia tras reconstruir los contenedores.
+- Cero actualizaciones innecesarias al repetir el pipeline
+  con datos de origen idénticos.
+- 24 tests automatizados superados en el entorno local Python.
+
+### Limitaciones
+
+- Los scripts de inicialización solo se ejecutan cuando
+  el volumen está vacío.
+- Cambiar las contraseñas en los archivos de entorno no
+  modifica automáticamente las credenciales existentes.
+- Los archivos de entorno están destinados al desarrollo local.
+- Un despliegue en producción requiere medidas adicionales
+  de seguridad y gestión de secretos.
+
 ## Próximas mejoras
 
-- Contenedores Docker.
 - CI/CD mediante GitHub Actions.
 - Orquestación con Apache Airflow.
 - Despliegue en AWS.

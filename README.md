@@ -260,9 +260,117 @@ are skipped.
 
 Tested on Windows with Python 3.14 and PostgreSQL 17.
 
+## Docker and Docker Compose
+
+The project supports containerized execution using Docker
+and Docker Compose, providing a reproducible environment
+without requiring a local Python or PostgreSQL installation.
+
+### Architecture
+
+```text
+REST API (DummyJSON)
+        |
+        v
+Python ETL Container
+        |
+        +----> CSV (Bind Mount)
+        |
+        v
+PostgreSQL Container
+        |
+        v
+Persistent Docker Volume
+```
+
+### Prerequisites
+
+- Docker
+- Docker Compose
+- Docker Desktop running on Windows
+
+### Environment configuration
+
+Copy the environment templates using PowerShell:
+
+```powershell
+Copy-Item .env.docker.example .env.docker
+Copy-Item .env.etl.docker.example .env.etl.docker
+```
+
+Configure the PostgreSQL administrator password and the ETL
+user password.
+
+ETL_DB_PASSWORD in .env.docker must match DB_PASSWORD
+in .env.etl.docker.
+
+Actual credentials must never be committed to GitHub.
+
+### Run the pipeline
+
+```bash
+docker compose up --build -d
+```
+
+Docker Compose automatically:
+
+- Builds the Python ETL image.
+- Creates the internal Docker network.
+- Creates a persistent PostgreSQL volume.
+- Initializes the database on first startup.
+- Creates the database schema.
+- Creates a dedicated ETL user with restricted permissions.
+- Waits for PostgreSQL to become healthy.
+- Executes the ETL pipeline.
+- Exports the transformed data to CSV and PostgreSQL.
+
+### Monitoring
+
+```bash
+docker compose ps -a
+docker compose logs db
+docker compose logs etl
+```
+
+### Database verification
+
+```bash
+docker compose exec db psql -U postgres -d etl_products_docker -c "SELECT COUNT(*) FROM products;"
+```
+
+### Stop the infrastructure
+
+```bash
+docker compose down
+```
+
+The database volume is preserved when containers are removed.
+
+Do not use the -v option unless you intentionally want to
+delete the persistent database volume.
+
+### Validation results
+
+- 194 products successfully extracted and loaded.
+- 6 validated columns.
+- Automatic database and user initialization.
+- Successful container-to-container communication.
+- Persistent data after container recreation.
+- Zero unnecessary database updates on repeated execution
+  with unchanged source data.
+- 24 automated tests passed in the local Python environment.
+
+### Limitations
+
+- Database initialization scripts only run on an empty volume.
+- Changing environment passwords does not automatically
+  update existing database credentials.
+- Environment files are intended for local development.
+- Production deployments require additional security
+  hardening and dedicated secret management.
+
 ## Roadmap
 
-- Docker containerization.
 - CI/CD with GitHub Actions.
 - Workflow orchestration with Apache Airflow.
 - Cloud deployment with AWS.

@@ -7,7 +7,7 @@ load_dotenv()
 URL_API = "https://dummyjson.com/products"
 LIMIT = 30
 TIMEOUT = 30
-RUTA_SALIDA = "productos_limpios.csv"
+RUTA_SALIDA = os.getenv("RUTA_SALIDA", "productos_limpios.csv")
 
 # Configuración de PostgreSQL
 DB_HOST = os.getenv("DB_HOST")
