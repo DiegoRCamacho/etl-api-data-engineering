@@ -7,6 +7,11 @@ productos_limpios.csv
 
 # Pytest cache
 .pytest_cache/
+
+# Archivos generados por Docker
+output/
+productos_docker.csv
+
 # Credenciales y variables de entorno
 .env
 .env.*
@@ -14,3 +19,4 @@ productos_limpios.csv
 !.env.test.example
 !.env.docker.example
 !.env.etl.docker.example
+
