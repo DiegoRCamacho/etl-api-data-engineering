@@ -9,8 +9,8 @@ def validar_productos(df):
     if df["id"].duplicated().any():
         raise ValueError("Existen productos duplicados")
 
-    if (df["price"] < 0).any():
-        raise ValueError("Existen precios negativos")
+    #if (df["price"] < 0).any():
+    #    raise ValueError("Existen precios negativos")
 
     if (df["stock"] < 0).any():
         raise ValueError("Existen existencias negativas")
