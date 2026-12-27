@@ -1,7 +1,8 @@
-
 # Proyecto Data Engineering - ETL desde API
 
 [English](README.md) | [Español](README.es.md)
+
+[![CI](https://github.com/DiegoRCamacho/etl-api-data-engineering/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/DiegoRCamacho/etl-api-data-engineering/actions/workflows/ci.yaml)
 
 ## Descripción
 
@@ -368,6 +369,36 @@ intencionadamente el volumen persistente.
 - Los archivos de entorno están destinados al desarrollo local.
 - Un despliegue en producción requiere medidas adicionales
   de seguridad y gestión de secretos.
+
+## Integración continua (CI)
+
+El proyecto utiliza GitHub Actions para validar automáticamente la calidad del código y la construcción de la aplicación con cada push a `main` y cada pull request dirigida a `main`.
+
+### Workflow automatizado
+
+- Configuración del entorno Python 3.14.
+- Instalación y caché de dependencias.
+- Comprobación de consistencia de dependencias.
+- Contenedor de servicio PostgreSQL 17.
+- Inicialización automática de la base de datos de pruebas y usuario con permisos restringidos.
+- Ejecución de 24 tests unitarios y de integración.
+- Validación de la construcción de la imagen Docker.
+- Smoke test de arranque del contenedor Docker.
+- Permisos restringidos del token de GitHub.
+
+### Pruebas de regresión
+
+El workflow de CI se ha validado introduciendo deliberadamente un fallo en la validación de precios negativos dentro de una rama independiente.
+
+GitHub Actions detectó el test fallido. Tras restaurar la validación, el workflow se ejecutó correctamente y los cambios se incorporaron a `main` mediante una pull request.
+
+### Seguridad y reproducibilidad
+
+El workflow utiliza credenciales temporales de PostgreSQL exclusivamente para pruebas. Las credenciales de producción no se almacenan en el repositorio.
+
+El smoke test verifica el arranque de la aplicación sin depender de la disponibilidad de la API externa.
+
+El despliegue continuo (CD) está previsto para una futura implementación de infraestructura cloud.
 
 ## Próximas mejoras
 

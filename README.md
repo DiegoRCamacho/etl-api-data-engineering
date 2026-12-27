@@ -1,7 +1,8 @@
-
 # ETL API Data Engineering Project
 
 [English](README.md) | [Español](README.es.md)
+
+[![CI](https://github.com/DiegoRCamacho/etl-api-data-engineering/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/DiegoRCamacho/etl-api-data-engineering/actions/workflows/ci.yaml)
 
 ## Overview
 
@@ -368,6 +369,35 @@ delete the persistent database volume.
 - Environment files are intended for local development.
 - Production deployments require additional security
   hardening and dedicated secret management.
+  ## Continuous Integration (CI)
+
+The project uses GitHub Actions to automatically validate code quality and application build integrity on every push to `main` and pull request targeting `main`.
+
+### Automated workflow
+
+- Python 3.14 environment setup.
+- Dependency installation and pip caching.
+- Dependency consistency checks.
+- PostgreSQL 17 service container.
+- Automated test database and restricted database user initialization.
+- Execution of 24 unit and integration tests.
+- Docker image build validation.
+- Docker container startup smoke test.
+- Restricted GitHub token permissions.
+
+### Regression testing
+
+The CI workflow was validated by deliberately introducing a negative-price validation regression in an isolated branch.
+
+GitHub Actions detected the failing test. After restoring the validation, the workflow passed and the changes were merged into `main` through a pull request.
+
+### Security and reproducibility
+
+The workflow uses temporary PostgreSQL credentials exclusively for testing. Production credentials are not stored in the repository.
+
+The smoke test verifies application startup without depending on external API availability.
+
+Continuous deployment (CD) is planned for a future cloud infrastructure implementation.
 
 ## Roadmap
 
