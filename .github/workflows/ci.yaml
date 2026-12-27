@@ -10,6 +10,21 @@ jobs:
   tests:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: etl_products_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_admin_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d etl_products_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
@@ -24,6 +39,27 @@ jobs:
 
       - name: Check dependencies
         run: python -m pip check
+            - name: Initialize PostgreSQL test database
+        env:
+          PGPASSWORD: ci_admin_password
+        run: |
+          psql -h localhost -p 5432 -U postgres -d etl_products_test -v ON_ERROR_STOP=1 -f sql/schema.sql
 
+          psql -h localhost -p 5432 -U postgres -d etl_products_test -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE etl_test_user LOGIN PASSWORD 'ci_test_password';
+          GRANT CONNECT ON DATABASE etl_products_test TO etl_test_user;
+          GRANT USAGE ON SCHEMA public TO etl_test_user;
+          GRANT SELECT, INSERT, UPDATE, TRUNCATE ON public.products TO etl_test_user;
+          SQL
+
+      - name: Create test environment file
+        run: |
+          cat > .env.test <<'EOF'
+          DB_HOST=localhost
+          DB_PORT=5432
+          DB_NAME=etl_products_test
+          DB_USER=etl_test_user
+          DB_PASSWORD=ci_test_password
+          EOF
       - name: Run tests
-        run: python -m pytest -v --ignore=tests/test_integration_db.py
+        run: python -m pytest -v
