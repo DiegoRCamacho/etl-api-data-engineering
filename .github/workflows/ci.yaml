@@ -72,6 +72,7 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -v
-        
       - name: Build Docker image
         run: docker build -t etl-api:ci .
+      - name: Smoke test Docker image
+        run: docker run --rm etl-api:ci python main.py --help
