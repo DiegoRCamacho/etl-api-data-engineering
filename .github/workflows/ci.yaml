@@ -20,7 +20,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U postgres -d etl_products_test"
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d etl_products_test"
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
@@ -39,7 +39,8 @@ jobs:
 
       - name: Check dependencies
         run: python -m pip check
-            - name: Initialize PostgreSQL test database
+
+      - name: Initialize PostgreSQL test database
         env:
           PGPASSWORD: ci_admin_password
         run: |
@@ -61,5 +62,6 @@ jobs:
           DB_USER=etl_test_user
           DB_PASSWORD=ci_test_password
           EOF
+
       - name: Run tests
         run: python -m pytest -v
